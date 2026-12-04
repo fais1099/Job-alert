@@ -8,24 +8,21 @@ GEMINI_KEY = os.environ["GEMINI_API_KEY"].strip()
 SERPAPI_KEY = os.environ["SERPAPI_KEY"].strip()
 
 def fetch_jobs():
+    api_url = "https://serpapi.com"
     params = {
         "engine": "google_jobs",
         "q": "Network Engineer OR NOC Engineer OR Network Security OR Cloud Engineer India",
         "chips": "date_posted:today",
         "api_key": SERPAPI_KEY
     }
-    response = requests.get("https://serpapi.com", params=params)
+    response = requests.get(api_url, params=params)
     
     if response.status_code != 200:
         print(f"SerpApi Error ({response.status_code}): {response.text}")
         return []
         
-    try:
-        data = response.json()
-        return data.get("jobs_results", [])[:10]
-    except Exception as e:
-        print("JSON Parse Error:", response.text[:200])
-        return []
+    data = response.json()
+    return data.get("jobs_results", [])[:10]
 
 def filter_with_ai(jobs):
     if not jobs:
@@ -53,17 +50,18 @@ def send_telegram(message):
         print("Innaiku pudhu matching jobs illa.")
         return
         
-    url = f"https://telegram.org{TELEGRAM_TOKEN}/sendMessage"
+    tg_url = f"https://telegram.org{TELEGRAM_TOKEN}/sendMessage"
     payload = {
         "chat_id": CHAT_ID,
         "text": message
     }
-    requests.post(url, data=payload)
-    print("Telegram alert successfully sent!")
+    res = requests.post(tg_url, data=payload)
+    print("Telegram Status:", res.status_code, res.text)
 
 if __name__ == "__main__":
     print("Jobs search start aaguthu...")
     jobs = fetch_jobs()
+    print(f"Total jobs found: {len(jobs)}")
     filtered_msg = filter_with_ai(jobs)
     send_telegram(filtered_msg)
     
