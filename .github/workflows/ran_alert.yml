@@ -2,7 +2,8 @@ name: AI Job Alert Bot
 
 on:
   schedule:
-    - cron: '0 */2 * * *'
+    # Daily 3 times IST: 9:30 AM, 2:30 PM, 7:30 PM (UTC 04:00, 09:00, 14:00)
+    - cron: '0 4,9,14 * * *'
   workflow_dispatch:
 
 jobs:
@@ -27,3 +28,4 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
         run: python job_alert.py
+        
