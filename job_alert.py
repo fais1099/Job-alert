@@ -2,14 +2,12 @@ import os
 import requests
 from google import genai
 
-# 1. Keys-a GitHub Secrets-la irunthu edukurom
-TELEGRAM_TOKEN = os.environ["TELEGRAM_TOKEN"]
-CHAT_ID = os.environ["TELEGRAM_CHAT_ID"]
-GEMINI_KEY = os.environ["GEMINI_API_KEY"]
-SERPAPI_KEY = os.environ["SERPAPI_KEY"]
+TELEGRAM_TOKEN = os.environ["TELEGRAM_TOKEN"].strip()
+CHAT_ID = os.environ["TELEGRAM_CHAT_ID"].strip()
+GEMINI_KEY = os.environ["GEMINI_API_KEY"].strip()
+SERPAPI_KEY = os.environ["SERPAPI_KEY"].strip()
 
 def fetch_jobs():
-    # Google Jobs-la latest openings search panrom
     params = {
         "engine": "google_jobs",
         "q": "Network Engineer OR NOC Engineer OR Network Security OR Cloud Engineer India",
@@ -17,7 +15,17 @@ def fetch_jobs():
         "api_key": SERPAPI_KEY
     }
     response = requests.get("https://serpapi.com", params=params)
-    return response.json().get("jobs_results", [])[:10]
+    
+    if response.status_code != 200:
+        print(f"SerpApi Error ({response.status_code}): {response.text}")
+        return []
+        
+    try:
+        data = response.json()
+        return data.get("jobs_results", [])[:10]
+    except Exception as e:
+        print("JSON Parse Error:", response.text[:200])
+        return []
 
 def filter_with_ai(jobs):
     if not jobs:
@@ -25,7 +33,7 @@ def filter_with_ai(jobs):
     
     client = genai.Client(api_key=GEMINI_KEY)
     prompt = f"""
-     கீழே உள்ள job list-ல 3 to 5 years experience-க்கு பொருத்தமான India jobs-ஐ மட்டும் filter பண்ணு.
+    கீழே உள்ள job list-ல 3 to 5 years experience-க்கு பொருத்தமான India jobs-ஐ மட்டும் filter பண்ணு.
     ஒவ்வொரு job-க்கும்:
     - Company Name
     - Role & Location
@@ -42,11 +50,20 @@ def filter_with_ai(jobs):
 
 def send_telegram(message):
     if not message or "NO_JOBS" in message:
+        print("Innaiku pudhu matching jobs illa.")
         return
+        
     url = f"https://telegram.org{TELEGRAM_TOKEN}/sendMessage"
-    requests.post(url, data={"chat_id": CHAT_ID, "text": message})
+    payload = {
+        "chat_id": CHAT_ID,
+        "text": message
+    }
+    requests.post(url, data=payload)
+    print("Telegram alert successfully sent!")
 
 if __name__ == "__main__":
+    print("Jobs search start aaguthu...")
     jobs = fetch_jobs()
     filtered_msg = filter_with_ai(jobs)
     send_telegram(filtered_msg)
+    
